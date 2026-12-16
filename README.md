@@ -38,6 +38,8 @@ noted otherwise:
   SELECT to jump to a bookmark or table of contents entry from one combined
   list.
 
+**New in V1.1:** : the app opens on a gallery view of latest opened books so it's easier to share the device with other people. This gallery is limited to the 12 latest books.
+
 ## Miyoo Mini Installation
 
 Supports Onion, MiniUI, and the default/factory OS.
