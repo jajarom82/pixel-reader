@@ -2,7 +2,8 @@
 
 An ebook reader app for the Miyoo Mini. Supports epub and txt formats.
 
-![Screenshot](resources/demo.gif)
+![Screenshot](resources/demo.gif) <img width="184" height="244" alt="20261216_105543" src="https://github.com/user-attachments/assets/309d0f1f-4ce6-4b3b-8a64-e6203d02a885" />
+
 
 ## Fork changes
 
