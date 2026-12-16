@@ -1,4 +1,5 @@
 #include "./state_store.h"
+#include "./config.h"
 #include "util/key_value_file.h"
 #include "util/string_serialization.h"
 
@@ -10,7 +11,6 @@ namespace
 {
 
 constexpr const char *ACTIVITY_KEY_BROWSER_PATH = "browser_path";
-constexpr const char *ACTIVITY_KEY_BOOK_PATH = "book_path";
 constexpr const char *ADDRESS_KEY = "address";
 constexpr const char *PROGRESS_KEY = "progress";
 
@@ -27,34 +27,20 @@ void write_activity_store(const std::filesystem::path &path, const StateStore &s
         kv[ACTIVITY_KEY_BROWSER_PATH] = browse_path.value().string();
     }
 
-    const auto &book_path = store.get_current_book_path();
-    if (book_path)
-    {
-        kv[ACTIVITY_KEY_BOOK_PATH] = book_path.value().string();
-    }
-
     write_key_value(path, kv);
 }
 
-std::pair<std::optional<std::string>, std::optional<std::string>> load_activity_store(const std::filesystem::path &path)
+std::optional<std::string> load_activity_store(const std::filesystem::path &path)
 {
-    std::optional<std::string> browse_path, book_path;
-
     auto kv = load_key_value(path);
 
     auto browse_it = kv.find(ACTIVITY_KEY_BROWSER_PATH);
     if (browse_it != kv.end())
     {
-        browse_path = browse_it->second;
+        return browse_it->second;
     }
 
-    auto book_it = kv.find(ACTIVITY_KEY_BOOK_PATH);
-    if (book_it != kv.end())
-    {
-        book_path = book_it->second;
-    }
-
-    return {browse_path, book_path};
+    return std::nullopt;
 }
 
 /////////////////////////////////////
@@ -181,6 +167,54 @@ std::vector<Bookmark> load_book_bookmarks(const std::filesystem::path &path)
     return bookmarks;
 }
 
+/////////////////////////////////////
+// Recent Books Store
+
+constexpr const char *RECENT_BOOKS_COUNT_KEY = "count";
+
+void write_recent_books(const std::filesystem::path &path, const std::vector<std::filesystem::path> &recent_books)
+{
+    string_unordered_map kv = {
+        {RECENT_BOOKS_COUNT_KEY, std::to_string(recent_books.size())}
+    };
+
+    for (size_t i = 0; i < recent_books.size(); ++i)
+    {
+        kv[std::to_string(i) + "_path"] = recent_books[i].string();
+    }
+
+    write_key_value(path, kv);
+}
+
+std::vector<std::filesystem::path> load_recent_books(const std::filesystem::path &path)
+{
+    std::vector<std::filesystem::path> recent_books;
+
+    auto kv = load_key_value(path);
+    auto count_it = kv.find(RECENT_BOOKS_COUNT_KEY);
+    if (count_it == kv.end())
+    {
+        return recent_books;
+    }
+
+    auto count = try_decode_uint(count_it->second);
+    if (!count)
+    {
+        return recent_books;
+    }
+
+    for (uint32_t i = 0; i < *count; ++i)
+    {
+        auto path_it = kv.find(std::to_string(i) + "_path");
+        if (path_it != kv.end())
+        {
+            recent_books.push_back(path_it->second);
+        }
+    }
+
+    return recent_books;
+}
+
 } // namespace
 
 StateStore::StateStore(std::filesystem::path base_dir)
@@ -189,14 +223,14 @@ StateStore::StateStore(std::filesystem::path base_dir)
       settings_store_path(base_dir / "settings"),
       settings(load_key_value(settings_store_path)),
       book_ids_store_path(base_dir / "book_ids"),
-      book_ids(load_key_value(book_ids_store_path))
+      book_ids(load_key_value(book_ids_store_path)),
+      recent_books_store_path(base_dir / "recent_books"),
+      recent_books(load_recent_books(recent_books_store_path))
 {
     std::filesystem::create_directories(base_dir);
     std::filesystem::create_directories(book_data_root_path);
 
-    auto [browse_path, book_path] = load_activity_store(activity_store_path);
-    current_browse_path = browse_path;
-    current_book_path = book_path;
+    current_browse_path = load_activity_store(activity_store_path);
 }
 
 StateStore::~StateStore()
@@ -222,29 +256,6 @@ void StateStore::remove_current_browse_path()
     if (current_browse_path)
     {
         current_browse_path.reset();
-        activity_dirty = true;
-    }
-}
-
-const std::optional<std::filesystem::path> &StateStore::get_current_book_path() const
-{
-    return current_book_path;
-}
-
-void StateStore::set_current_book_path(std::filesystem::path path)
-{
-    if (current_book_path != path)
-    {
-        current_book_path = path;
-        activity_dirty = true;
-    }
-}
-
-void StateStore::remove_current_book_path()
-{
-    if (current_book_path)
-    {
-        current_book_path.reset();
         activity_dirty = true;
     }
 }
@@ -389,6 +400,32 @@ void StateStore::remove_bookmark(const std::string &book_id, DocAddr address)
     }
 }
 
+const std::vector<std::filesystem::path> &StateStore::get_recent_books() const
+{
+    return recent_books;
+}
+
+void StateStore::add_recent_book(const std::filesystem::path &path)
+{
+    auto it = std::find(recent_books.begin(), recent_books.end(), path);
+    if (it != recent_books.end())
+    {
+        if (it == recent_books.begin())
+        {
+            return; // already the most recent - nothing changed
+        }
+        recent_books.erase(it);
+    }
+
+    recent_books.insert(recent_books.begin(), path);
+    if (recent_books.size() > MAX_RECENT_BOOKS)
+    {
+        recent_books.resize(MAX_RECENT_BOOKS);
+    }
+
+    recent_books_dirty = true;
+}
+
 std::optional<std::string> StateStore::get_setting(const std::string &name) const
 {
     auto it = settings.find(name);
@@ -476,5 +513,11 @@ void StateStore::flush() const
             );
         }
         bookmarks_dirty.clear();
+    }
+
+    if (recent_books_dirty)
+    {
+        write_recent_books(recent_books_store_path, recent_books);
+        recent_books_dirty = false;
     }
 }

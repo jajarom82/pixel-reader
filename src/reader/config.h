@@ -51,6 +51,12 @@
 #define DEFAULT_ROTATION "0"
 #define DEFAULT_BROWSE_VIEW_MODE "list"
 
+// How many recently-opened books the startup "continue reading" screen
+// keeps track of. Several people sharing one device each want their own
+// book within easy reach, but this is a quick-jump list, not history - kept
+// small so it stays a handful of taps' worth, not a scrollable archive.
+#define MAX_RECENT_BOOKS 12
+
 #define DEFAULT_PROGRESS_REPORTING ProgressReporting::GLOBAL_PERCENT
 
 #define MIN_AUTO_SCROLL_SPEED     1

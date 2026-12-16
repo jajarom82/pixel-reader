@@ -1,20 +1,14 @@
 #include "./gallery_view.h"
 
 #include "./browse_state.h"
-#include "extern/rotozoom/SDL_rotozoom.h"
-#include "filetypes/epub/epub_cover.h"
+#include "./cover_tile.h"
 #include "reader/state_store.h"
 #include "reader/system_styling.h"
-#include "reader/text_wrap.h"
 #include "sys/keymap.h"
 #include "sys/screen.h"
-#include "util/sdl_image_cache.h"
-#include "util/sdl_utils.h"
 #include "util/throttled.h"
 
 #include <algorithm>
-#include <set>
-#include <vector>
 
 namespace
 {
@@ -22,41 +16,6 @@ namespace
 constexpr int TILE_COLUMNS = 3;
 constexpr int TILE_PADDING = 8;
 constexpr float COVER_ASPECT = 1.45f; // height/width, typical book cover
-constexpr int MAX_LABEL_LINES = 3;
-
-// Word-wrap (falling back to a hard character break for a single
-// unbreakably-long word) into up to `max_lines` lines that fit `avail_w`,
-// reusing the same pixel-width wrapper the reader itself wraps book text
-// with (reader/text_wrap.h) instead of just truncating to one line.
-std::vector<std::string> wrap_label(TTF_Font *font, const std::string &text, int avail_w, int max_lines)
-{
-    std::vector<std::string> lines;
-    if (avail_w <= 0 || text.empty())
-    {
-        return lines;
-    }
-
-    wrap_lines(
-        text.c_str(),
-        [&](const char *s, uint32_t len) {
-            int w = 0, h = 0;
-            char *mut_s = (char *)s;
-            char saved = mut_s[len];
-            mut_s[len] = 0;
-            TTF_SizeUTF8(font, mut_s, &w, &h);
-            mut_s[len] = saved;
-            return w <= avail_w;
-        },
-        [&](const char *s, uint32_t len) {
-            if (static_cast<int>(lines.size()) < max_lines)
-            {
-                lines.emplace_back(s, len);
-            }
-        }
-    );
-
-    return lines;
-}
 
 } // namespace
 
@@ -77,8 +36,7 @@ struct GVState
     bool needs_render = true;
     bool _is_done = false;
 
-    SDLImageCache cover_cache;
-    std::set<std::string> no_cover_paths;
+    CoverThumbnailLoader cover_loader;
 
     Throttled move_throttle;
 
@@ -119,90 +77,6 @@ void notify_focus(GVState *s)
     if (!entries.empty() && s->on_file_focus && s->cursor_pos < entries.size())
     {
         s->on_file_focus(s->browse.get_path() / entries[s->cursor_pos].name);
-    }
-}
-
-// Returns a cached, pre-scaled cover thumbnail for `full_path`, or nullptr
-// if it has none (a folder, a non-epub file, or an epub with no declared
-// cover). Failures are remembered so we don't re-open/re-parse the same
-// file's zip/XML on every re-render (e.g. moving the cursor around).
-SDL_Surface *load_cover_thumbnail(GVState *s, const std::filesystem::path &full_path, int max_w, int max_h)
-{
-    std::string key = full_path.string();
-
-    if (SDL_Surface *cached = s->cover_cache.get_image(key))
-    {
-        return cached;
-    }
-
-    if (s->no_cover_paths.count(key) || full_path.extension() != ".epub")
-    {
-        return nullptr;
-    }
-
-    auto cover = get_epub_cover_image(full_path);
-    if (!cover)
-    {
-        s->no_cover_paths.insert(key);
-        return nullptr;
-    }
-
-    auto surface = load_surface_from_ptr(
-        cover->data.data(),
-        cover->data.size(),
-        cover->extension,
-        get_render_surface_format()
-    );
-    if (!surface || surface->w <= 0 || surface->h <= 0)
-    {
-        s->no_cover_paths.insert(key);
-        return nullptr;
-    }
-
-    float scale = std::min(
-        static_cast<float>(max_w) / surface->w,
-        static_cast<float>(max_h) / surface->h
-    );
-
-    surface_unique_ptr final_surface = (scale > 0.001f && (scale < 0.999f || scale > 1.001f)) ?
-        surface_unique_ptr { zoomSurface(surface.get(), scale, scale, 1) } :
-        std::move(surface);
-
-    if (!final_surface)
-    {
-        s->no_cover_paths.insert(key);
-        return nullptr;
-    }
-
-    s->cover_cache.put_image(key, std::move(final_surface));
-    return s->cover_cache.get_image(key);
-}
-
-void draw_placeholder_tile(SDL_Surface *dest, const SDL_Rect &rect, const ColorTheme &theme, bool is_directory)
-{
-    uint32_t accent = SDL_MapRGB(dest->format, theme.secondary_text.r, theme.secondary_text.g, theme.secondary_text.b);
-
-    if (is_directory)
-    {
-        // Simple folder shape: a tab + a body.
-        SDL_Rect tab = { rect.x, rect.y, static_cast<Uint16>(rect.w / 2), static_cast<Uint16>(rect.h / 6) };
-        SDL_Rect body = { rect.x, static_cast<Sint16>(rect.y + rect.h / 6), rect.w, static_cast<Uint16>(rect.h - rect.h / 6) };
-        SDL_FillRect(dest, &tab, accent);
-        SDL_FillRect(dest, &body, accent);
-    }
-    else
-    {
-        // Simple document shape: an outlined rect.
-        SDL_Rect outer = rect; // SDL_FillRect wants a non-const SDL_Rect*
-        SDL_FillRect(dest, &outer, accent);
-        SDL_Rect inner = {
-            static_cast<Sint16>(rect.x + 3),
-            static_cast<Sint16>(rect.y + 3),
-            static_cast<Uint16>(std::max(0, rect.w - 6)),
-            static_cast<Uint16>(std::max(0, rect.h - 6))
-        };
-        uint32_t bg_color = SDL_MapRGB(dest->format, theme.background.r, theme.background.g, theme.background.b);
-        SDL_FillRect(dest, &inner, bg_color);
     }
 }
 
@@ -249,8 +123,7 @@ bool GalleryView::render(SDL_Surface *dest_surface, bool force_render)
 
     int tile_w = SCREEN_WIDTH / TILE_COLUMNS;
     int cover_h = static_cast<int>(tile_w * COVER_ASPECT);
-    int label_line_height = detect_line_height(font) + 2;
-    int label_h = label_line_height * MAX_LABEL_LINES + 4;
+    int label_h = cover_tile_label_height(font);
     int tile_h = cover_h + label_h;
     int rows_visible = std::max(1, static_cast<int>(SCREEN_HEIGHT) / tile_h);
 
@@ -267,8 +140,6 @@ bool GalleryView::render(SDL_Surface *dest_surface, bool force_render)
     uint32_t first_index = state->scroll_row * TILE_COLUMNS;
     uint32_t num_entries = static_cast<uint32_t>(entries.size());
 
-    uint32_t hl_bg = SDL_MapRGB(dest_surface->format, theme.highlight_background.r, theme.highlight_background.g, theme.highlight_background.b);
-
     for (int row = 0; row < rows_visible; ++row)
     {
         for (int col = 0; col < TILE_COLUMNS; ++col)
@@ -282,101 +153,40 @@ bool GalleryView::render(SDL_Surface *dest_surface, bool force_render)
             const auto &entry = entries[index];
             bool is_highlighted = (index == state->cursor_pos);
 
-            int x = col * tile_w;
-            int y = row * tile_h;
-
-            if (is_highlighted)
-            {
-                SDL_Rect hl_rect = { static_cast<Sint16>(x), static_cast<Sint16>(y), static_cast<Uint16>(tile_w), static_cast<Uint16>(tile_h) };
-                SDL_FillRect(dest_surface, &hl_rect, hl_bg);
-            }
-
-            SDL_Rect cover_rect = {
-                static_cast<Sint16>(x + TILE_PADDING),
-                static_cast<Sint16>(y + TILE_PADDING),
-                static_cast<Uint16>(std::max(0, tile_w - TILE_PADDING * 2)),
-                static_cast<Uint16>(std::max(0, cover_h - TILE_PADDING * 2))
+            SDL_Rect tile_rect = {
+                static_cast<Sint16>(col * tile_w),
+                static_cast<Sint16>(row * tile_h),
+                static_cast<Uint16>(tile_w),
+                static_cast<Uint16>(tile_h)
             };
 
+            int cover_max_w = std::max(0, tile_w - TILE_PADDING * 2);
+            int cover_max_h = std::max(0, cover_h - TILE_PADDING * 2);
             SDL_Surface *cover = entry.is_dir ?
                 nullptr :
-                load_cover_thumbnail(state.get(), state->browse.get_path() / entry.name, cover_rect.w, cover_rect.h);
+                state->cover_loader.get(state->browse.get_path() / entry.name, cover_max_w, cover_max_h);
 
-            if (cover)
-            {
-                SDL_Rect dst = {
-                    static_cast<Sint16>(cover_rect.x + (cover_rect.w - cover->w) / 2),
-                    static_cast<Sint16>(cover_rect.y + (cover_rect.h - cover->h) / 2),
-                    0, 0
-                };
-                SDL_BlitSurface(cover, NULL, dest_surface, &dst);
-            }
-            else
-            {
-                draw_placeholder_tile(dest_surface, cover_rect, theme, entry.is_dir);
-            }
-
-            // Label: filename, wrapped across up to MAX_LABEL_LINES lines
-            // using the full tile width instead of truncating to one line.
-            {
-                std::string label = entry.is_dir ? entry.name + "/" : entry.name;
-                int avail_w = tile_w - TILE_PADDING * 2;
-
-                const SDL_Color &label_color = is_highlighted ? theme.highlight_text : (entry.is_dir ? theme.secondary_text : theme.main_text);
-                const SDL_Color &label_bg = is_highlighted ? theme.highlight_background : theme.background;
-
-                auto lines = wrap_label(font, label, avail_w, MAX_LABEL_LINES);
-                int line_y = y + cover_h + 2;
-                for (const auto &line_text : lines)
-                {
-                    if (!line_text.empty())
-                    {
-                        auto line_surface = surface_unique_ptr { TTF_RenderUTF8_Shaded(font, line_text.c_str(), label_color, label_bg) };
-                        if (line_surface)
-                        {
-                            SDL_Rect line_rect = {
-                                static_cast<Sint16>(x + TILE_PADDING),
-                                static_cast<Sint16>(line_y),
-                                0, 0
-                            };
-                            SDL_BlitSurface(line_surface.get(), NULL, dest_surface, &line_rect);
-                        }
-                    }
-                    line_y += label_line_height;
-                }
-            }
-
-            // Progress badge: overlaid on the cover's corner (as a solid
-            // pill, not shaded text) rather than next to the filename,
-            // since it needs to stay legible over an actual cover image
-            // instead of the theme's plain background.
+            uint32_t progress_percent = 0;
             if (!entry.is_dir)
             {
                 auto book_id = state->state_store.get_book_id_for_path(state->browse.get_path() / entry.name);
                 if (book_id)
                 {
                     auto progress = state->state_store.get_book_progress(*book_id);
-                    if (progress && *progress > 0)
+                    if (progress)
                     {
-                        std::string badge_text = std::to_string(*progress) + "%";
-                        auto badge_surface = surface_unique_ptr { TTF_RenderUTF8_Shaded(
-                            font,
-                            badge_text.c_str(),
-                            theme.background,
-                            theme.highlight_background
-                        ) };
-                        if (badge_surface)
-                        {
-                            SDL_Rect badge_rect = {
-                                static_cast<Sint16>(cover_rect.x + cover_rect.w - badge_surface->w - 4),
-                                static_cast<Sint16>(cover_rect.y + cover_rect.h - badge_surface->h - 4),
-                                0, 0
-                            };
-                            SDL_BlitSurface(badge_surface.get(), NULL, dest_surface, &badge_rect);
-                        }
+                        progress_percent = *progress;
                     }
                 }
             }
+
+            CoverTileInfo info{
+                entry.is_dir ? entry.name + "/" : entry.name,
+                entry.is_dir,
+                progress_percent
+            };
+
+            render_cover_tile(dest_surface, tile_rect, TILE_PADDING, cover_h, cover, info, is_highlighted, theme, font);
         }
     }
 

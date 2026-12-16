@@ -58,7 +58,7 @@ void ReaderBootstrapView::load_reader()
         return;
     }
 
-    state_store.set_current_book_path(book_path);
+    state_store.add_recent_book(book_path);
 
     auto book_id = reader->get_id();
     state_store.set_book_id_for_path(book_path, book_id);

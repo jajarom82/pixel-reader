@@ -30,7 +30,6 @@ class StateStore {
     std::filesystem::path activity_store_path;
     mutable std::unordered_map<std::string, DocAddr> book_addresses; // using string key instead of path due to compile error on gcc 8.3.0
     std::optional<std::filesystem::path> current_browse_path;
-    std::optional<std::filesystem::path> current_book_path;
 
     // book addresses
     std::filesystem::path book_data_root_path;
@@ -60,6 +59,14 @@ class StateStore {
     mutable std::unordered_map<std::string, std::vector<Bookmark>> book_bookmarks;
     mutable std::set<std::string> bookmarks_dirty;
 
+    // recently opened books, most-recently-opened first, capped at
+    // MAX_RECENT_BOOKS. Shared across however many people use the device -
+    // there's no concept of separate user accounts, just whoever most
+    // recently opened a book moving to the front.
+    mutable bool recent_books_dirty = false;
+    std::filesystem::path recent_books_store_path;
+    std::vector<std::filesystem::path> recent_books;
+
 public:
     StateStore(std::filesystem::path base_dir);
     virtual ~StateStore();
@@ -68,10 +75,6 @@ public:
     const std::optional<std::filesystem::path> &get_current_browse_path() const;
     void set_current_browse_path(std::filesystem::path path);
     void remove_current_browse_path();
-
-    const std::optional<std::filesystem::path> &get_current_book_path() const;
-    void set_current_book_path(std::filesystem::path path);
-    void remove_current_book_path();
 
     // book addresses
     std::optional<DocAddr> get_book_address(const std::string &book_id) const;
@@ -93,6 +96,10 @@ public:
     const std::vector<Bookmark> &get_bookmarks(const std::string &book_id) const;
     void add_bookmark(const std::string &book_id, DocAddr address, const std::string &label);
     void remove_bookmark(const std::string &book_id, DocAddr address);
+
+    // recently opened books
+    const std::vector<std::filesystem::path> &get_recent_books() const;
+    void add_recent_book(const std::filesystem::path &path);
 
     // generic settings
     std::optional<std::string> get_setting(const std::string &name) const;

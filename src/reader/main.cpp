@@ -12,6 +12,7 @@
 #include "./views/gallery_view.h"
 #include "./views/reader_bootstrap_view.h"
 #include "./views/reader_view.h"
+#include "./views/recent_books_view.h"
 #include "./views/settings_view.h"
 #include "./views/token_view/token_view_styling.h"
 #include "filetypes/open_doc.h"
@@ -85,9 +86,6 @@ void initialize_views(
             browser->set_on_file_focus([&state_store](const std::filesystem::path &path) {
                 state_store.set_current_browse_path(path);
             });
-            browser->set_on_view_focus([&state_store]() {
-                state_store.remove_current_book_path();
-            });
         };
 
         std::shared_ptr<View> fs;
@@ -106,9 +104,19 @@ void initialize_views(
 
         view_stack.push(fs);
 
-        if (state_store.get_current_book_path())
+        // "Continue reading" startup screen: lets whoever picks up the
+        // device find their own book among the shared recent list in a
+        // couple of taps, instead of auto-resuming straight into a single
+        // most-recently-opened book (which only suits one reader) or
+        // requiring everyone to renavigate the folder tree. Skipped
+        // entirely on a fresh install with no reading history yet. Stays
+        // on the stack as a home screen - closing a book returns to it, not
+        // through it - so the next person can pick theirs right away.
+        if (!state_store.get_recent_books().empty())
         {
-            load_book(state_store.get_current_book_path().value());
+            auto recent_books = std::make_shared<RecentBooksView>(sys_styling, state_store);
+            recent_books->set_on_file_selected(load_book);
+            view_stack.push(recent_books);
         }
     }
 }
