@@ -29,6 +29,8 @@ stage_common() {
     cp -v resources/fonts/*.ttf $STAGE_APP/resources/fonts
     cp -v resources/fonts/*.txt $STAGE_APP/resources/fonts
 
+    cp -v cross-compile/miyoo-mini/keymap.cfg $STAGE_APP/keymap.cfg
+
     cp -v README.md           $STAGE_APP
     cp -v README.md           $STAGE_ROOT/Media/Books/
     cp -v cross-compile/miyoo-mini/launch.sh $STAGE_APP/

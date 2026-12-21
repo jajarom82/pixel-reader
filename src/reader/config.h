@@ -38,6 +38,12 @@
 #define CONFIG_FILE_PATH "reader.cfg"
 #define FALLBACK_STORE_PATH ".pixel_reader_store"
 
+// Optional, hand-edited button remap file - see
+// cross-compile/miyoo-mini/keymap.cfg for the shipped default and format.
+// Missing entirely, or missing individual lines, falls back to the
+// hardcoded defaults in sys/keymap.h.
+#define KEYMAP_CONFIG_PATH "keymap.cfg"
+
 #if PLATFORM_MIYOO_MINI
     #define DEFAULT_BROWSE_PATH "/mnt/SDCARD/Media/Books/"
     #define EXTRA_FONTS_LIST    {"/customer/app/wqy-microhei.ttc"}

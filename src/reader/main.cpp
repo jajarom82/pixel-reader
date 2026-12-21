@@ -1,4 +1,5 @@
 #include "./battery_status.h"
+#include "./button_remap.h"
 #include "./config.h"
 #include "./font_catalog.h"
 #include "./rotation.h"
@@ -252,6 +253,11 @@ int main(int argc, char **argv)
     auto config = load_config_with_defaults();
     StateStore state_store(config[CONFIG_KEY_STORE_PATH]);
 
+    // Independent of StateStore - a plain hand-edited file, not something
+    // changed from within the app, so it's loaded once here rather than
+    // through the settings/state machinery.
+    load_button_remap();
+
     // Rotation must be known before creating the surfaces below, since a
     // 90/270 rotation swaps the logical (view-facing) screen dimensions
     // relative to the physical panel.
@@ -388,9 +394,13 @@ int main(int argc, char **argv)
         SYSTEM_FONT
     );
 
-    // Track held keys
+    // Track held keys. HeldKeyTracker polls raw SDL key state directly
+    // (SDL_GetKeyState), not through the event queue, so it has to be given
+    // the actual physical keys currently bound to these actions - possibly
+    // more than one per action - rather than the canonical SW_BTN_* values
+    // the rest of the app uses.
     HeldKeyTracker held_key_tracker(
-        {
+        physical_keys_for_actions({
             SW_BTN_UP,
             SW_BTN_DOWN,
             SW_BTN_LEFT,
@@ -399,12 +409,12 @@ int main(int argc, char **argv)
             SW_BTN_R1,
             SW_BTN_L2,
             SW_BTN_R2
-        }
+        })
     );
     SystemKeyChordTracker chord_tracker;
 
-    auto key_held_callback = [&view_stack](SDLKey key, uint32_t held_ms) {
-        view_stack.on_keyheld(key, held_ms);
+    auto key_held_callback = [&view_stack](SDLKey physical_key, uint32_t held_ms) {
+        view_stack.on_keyheld(remap_physical_key(physical_key), held_ms);
     };
 
     // Timing
@@ -590,7 +600,7 @@ int main(int argc, char **argv)
                     {
                         idle_timer.reset();
 
-                        SDLKey key = chord_tracker.on_keypress(event.key.keysym.sym);
+                        SDLKey key = chord_tracker.on_keypress(remap_physical_key(event.key.keysym.sym));
 
                         if (key == SW_BTN_POWER)
                         {
@@ -619,7 +629,7 @@ int main(int argc, char **argv)
                     break;
                 case SDL_KEYUP:
                     {
-                        SDLKey key = event.key.keysym.sym;
+                        SDLKey key = remap_physical_key(event.key.keysym.sym);
                         chord_tracker.on_keyrelease(key);
                     }
                     break;
