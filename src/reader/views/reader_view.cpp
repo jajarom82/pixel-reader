@@ -8,6 +8,7 @@
 
 #include "reader/config.h"
 #include "reader/dictionary.h"
+#include "reader/settings_store.h"
 #include "reader/state_store.h"
 #include "reader/system_styling.h"
 #include "reader/view_stack.h"
@@ -16,6 +17,7 @@
 #include "doc_api/doc_token.h"
 #include "sys/keymap.h"
 #include "sys/screen.h"
+
 #include "util/sdl_font_cache.h"
 #include "util/utf8.h"
 
@@ -23,6 +25,7 @@
 #include <cctype>
 #include <filesystem>
 #include <iostream>
+#include <vector>
 
 struct ReaderViewState
 {
@@ -176,10 +179,45 @@ void toggle_bookmark_here(ReaderViewState &state)
 // Dictionary headwords are lowercase. Strip the punctuation around a word in
 // running text ("word," or "(word)"), keeping letters, digits, apostrophes
 // and hyphens inside it.
+// The dictionary chosen in the settings menu (default: en).
+std::string selected_dictionary_path(const StateStore &state_store)
+{
+    std::string name = settings_get_dictionary(state_store).value_or(DEFAULT_DICTIONARY);
+    return std::string(DICTIONARY_DIR) + "/" + name + ".dict";
+}
+
+// Same rule as tools/stardict_to_dict.cpp: ASCII letters, plus UTF-8 Latin-1
+// capitals (U+00C0..U+00DE except U+00D7).
+std::string lowercase_word(std::string s)
+{
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        unsigned char c = static_cast<unsigned char>(s[i]);
+        if (c < 0x80)
+        {
+            s[i] = static_cast<char>(std::tolower(c));
+        }
+        else if (c == 0xC3 && i + 1 < s.size())
+        {
+            unsigned char next = static_cast<unsigned char>(s[i + 1]);
+            if (next >= 0x80 && next <= 0x9E && next != 0x97)
+            {
+                s[i + 1] = static_cast<char>(next + 0x20);
+            }
+        }
+    }
+    return s;
+}
+
+// Dictionary headwords are lowercase. Strip the punctuation around a word in
+// running text ("word," or "(word)"), keep letters (including accented ones),
+// digits, apostrophes and hyphens inside it, and drop a French elision such
+// as "l'" or "qu'" in front of the word.
 std::string normalize_lookup_word(const std::string &raw)
 {
     auto is_word_char = [](char c) {
-        return std::isalnum(static_cast<unsigned char>(c)) || c == '\'' || c == '-';
+        unsigned char u = static_cast<unsigned char>(c);
+        return u >= 0x80 || std::isalnum(u) || c == '\'' || c == '-';
     };
 
     size_t start = 0, end = raw.size();
@@ -192,10 +230,17 @@ std::string normalize_lookup_word(const std::string &raw)
         --end;
     }
 
-    std::string word = raw.substr(start, end - start);
-    for (char &c : word)
+    std::string word = lowercase_word(raw.substr(start, end - start));
+
+    auto apostrophe = word.find('\'');
+    if (apostrophe != std::string::npos && apostrophe + 1 < word.size())
     {
-        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        static const std::vector<std::string> elisions = {"l'", "d'", "j'", "qu'", "n'", "s'", "c'", "m'", "t'"};
+        std::string prefix = word.substr(0, apostrophe + 1);
+        if (std::find(elisions.begin(), elisions.end(), prefix) != elisions.end())
+        {
+            word = word.substr(apostrophe + 1);
+        }
     }
     return word;
 }
@@ -214,18 +259,20 @@ void lookup_selected_word(ReaderViewState &state)
         return;
     }
 
+    std::string dictionary_path = selected_dictionary_path(state.state_store);
+
     std::string body;
-    if (auto definition = lookup_dictionary_definition(DICTIONARY_EN_PATH, word))
+    if (auto definition = lookup_dictionary_definition(dictionary_path, word))
     {
         body = *definition;
     }
-    else if (std::filesystem::exists(DICTIONARY_EN_PATH))
+    else if (std::filesystem::exists(dictionary_path))
     {
         body = "No entry for this word.";
     }
     else
     {
-        body = "Dictionary not installed. Copy en.dict into the dictionaries folder next to the app.";
+        body = "Dictionary not installed. Copy " + dictionary_path + " next to the app.";
     }
 
     state.token_view->exit_word_mode();

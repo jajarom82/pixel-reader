@@ -47,6 +47,7 @@ class SettingsView: public View
     void on_change_rotation(int dir);
     void on_change_custom_color(bool is_background, int channel, int dir);
     void on_change_browse_view_mode(int dir);
+    void on_change_dictionary(int dir);
     void on_change_progress(int dir);
 
 public:

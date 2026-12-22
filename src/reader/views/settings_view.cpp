@@ -4,6 +4,7 @@
 
 #include "reader/color_theme_def.h"
 #include "reader/config.h"
+#include "reader/dictionary.h"
 #include "reader/draw_modal_border.h"
 #include "reader/font_catalog.h"
 #include "reader/rotation.h"
@@ -90,6 +91,20 @@ SettingsView::SettingsView(
             return mode == "gallery" ? std::string("Gallery") : std::string("List");
         },
         [this](int dir) { on_change_browse_view_mode(dir); },
+        nullptr
+    });
+
+    rows.push_back(Row{
+        [] { return std::string("Dictionary:"); },
+        [this] {
+            auto installed = list_installed_dictionaries(DICTIONARY_DIR);
+            if (installed.empty())
+            {
+                return std::string("none installed");
+            }
+            return settings_get_dictionary(state_store).value_or(DEFAULT_DICTIONARY);
+        },
+        [this](int dir) { on_change_dictionary(dir); },
         nullptr
     });
 
@@ -321,6 +336,24 @@ void SettingsView::on_change_custom_color(bool is_background, int channel, int d
     {
         sys_styling.set_color_theme("custom");
     }
+}
+
+// Cycles through the dictionaries actually installed in DICTIONARY_DIR.
+void SettingsView::on_change_dictionary(int dir)
+{
+    auto installed = list_installed_dictionaries(DICTIONARY_DIR);
+    if (installed.empty())
+    {
+        return;
+    }
+
+    std::string current = settings_get_dictionary(state_store).value_or(DEFAULT_DICTIONARY);
+    auto it = std::find(installed.begin(), installed.end(), current);
+    size_t index = it != installed.end() ? static_cast<size_t>(it - installed.begin()) : 0;
+
+    size_t count = installed.size();
+    size_t next = dir < 0 ? (index + count - 1) % count : (index + 1) % count;
+    settings_set_dictionary(state_store, installed[next]);
 }
 
 void SettingsView::on_change_browse_view_mode(int)

@@ -2,6 +2,7 @@
 #define DICTIONARY_H_
 
 #include <filesystem>
+#include <vector>
 #include <optional>
 #include <string>
 
@@ -12,5 +13,9 @@ std::optional<std::string> lookup_dictionary_definition(
     const std::filesystem::path &dictionary_path,
     const std::string &headword
 );
+
+// Names (file stems) of the dictionaries installed in `dir`, sorted. Only
+// files ending in .dict are listed.
+std::vector<std::string> list_installed_dictionaries(const std::filesystem::path &dir);
 
 #endif

@@ -35,9 +35,11 @@
 
 #define DEFAULT_COLOR_THEME "night_contrast"
 
-// Optional downloadable dictionary packs, looked up by the word-lookup action.
-// Shipped separately from the app: copy the file into this folder.
-#define DICTIONARY_EN_PATH "dictionaries/en.dict"
+// Optional downloadable dictionary packs, used by word lookup. Shipped
+// separately from the app: copy <name>.dict into DICTIONARY_DIR. The
+// dictionary is chosen in the Settings menu (default: en).
+#define DICTIONARY_DIR "dictionaries"
+#define DEFAULT_DICTIONARY "en"
 
 #define CONFIG_FILE_PATH "reader.cfg"
 #define FALLBACK_STORE_PATH ".pixel_reader_store"

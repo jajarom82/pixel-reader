@@ -1,6 +1,8 @@
 #include "./dictionary.h"
 
+#include <algorithm>
 #include <fstream>
+#include <system_error>
 
 namespace
 {
@@ -92,4 +94,21 @@ std::optional<std::string> lookup_dictionary_definition(
     }
 
     return line.substr(tab + 1);
+}
+
+std::vector<std::string> list_installed_dictionaries(const std::filesystem::path &dir)
+{
+    std::vector<std::string> names;
+
+    std::error_code error;
+    for (const auto &entry : std::filesystem::directory_iterator(dir, error))
+    {
+        if (entry.is_regular_file() && entry.path().extension() == ".dict")
+        {
+            names.push_back(entry.path().stem().string());
+        }
+    }
+
+    std::sort(names.begin(), names.end());
+    return names;
 }
