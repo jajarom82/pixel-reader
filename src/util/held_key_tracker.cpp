@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./held_key_tracker.h"
 
 #include <SDL/SDL.h>

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./reader_view.h"
 
 #include "./definition_view.h"

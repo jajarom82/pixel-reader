@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./zip_utils.h"
 
 #include <zip.h>

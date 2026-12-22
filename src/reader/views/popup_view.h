@@ -1,6 +1,7 @@
 #ifndef POPUP_VIEW_H_
 #define POPUP_VIEW_H_
 
+#include <cstdint>
 #include "reader/view.h"
 
 #include <string>

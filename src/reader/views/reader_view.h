@@ -1,6 +1,7 @@
 #ifndef READER_VIEW_H_
 #define READER_VIEW_H_
 
+#include <cstdint>
 #include "doc_api/doc_addr.h"
 #include "reader/view.h"
 

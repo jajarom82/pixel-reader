@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./color_theme_def.h"
 #include "./config.h"
 

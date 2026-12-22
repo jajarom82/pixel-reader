@@ -1,6 +1,7 @@
 #ifndef RECENT_BOOKS_VIEW_H_
 #define RECENT_BOOKS_VIEW_H_
 
+#include <cstdint>
 #include "reader/view.h"
 
 #include <SDL/SDL_video.h>

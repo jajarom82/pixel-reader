@@ -1,6 +1,7 @@
 #ifndef SDL_IMAGE_CACHE_H_
 #define SDL_IMAGE_CACHE_H_
 
+#include <cstdint>
 #include "./lru_cache.h"
 #include "./sdl_pointer.h"
 

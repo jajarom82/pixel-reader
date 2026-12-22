@@ -1,6 +1,7 @@
 #ifndef EPUB_TOKEN_ITER_H_
 #define EPUB_TOKEN_ITER_H_
 
+#include <cstdint>
 #include "doc_api/token_iter.h"
 
 struct EpubDocIndex;

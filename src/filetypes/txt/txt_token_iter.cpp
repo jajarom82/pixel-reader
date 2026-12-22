@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./txt_token_iter.h"
 
 TxtTokenIter::TxtTokenIter(const std::vector<std::unique_ptr<DocToken>> &tokens, DocAddr address)

@@ -1,6 +1,7 @@
 #ifndef COVER_TILE_H_
 #define COVER_TILE_H_
 
+#include <cstdint>
 #include "reader/color_theme.h"
 #include "util/sdl_image_cache.h"
 

@@ -1,6 +1,7 @@
 #ifndef SETTINGS_STORE_H_
 #define SETTINGS_STORE_H_
 
+#include <cstdint>
 #include "./reader/progress_reporting.h"
 
 #include <SDL/SDL_video.h>

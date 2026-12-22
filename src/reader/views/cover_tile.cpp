@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./cover_tile.h"
 
 #include "extern/rotozoom/SDL_rotozoom.h"

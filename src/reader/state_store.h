@@ -1,6 +1,7 @@
 #ifndef STATE_STORE_H_
 #define STATE_STORE_H_
 
+#include <cstdint>
 #include "doc_api/doc_addr.h"
 
 #include <filesystem>

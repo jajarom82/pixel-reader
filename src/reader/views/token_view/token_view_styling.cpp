@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./token_view_styling.h"
 
 #include "reader/config.h"

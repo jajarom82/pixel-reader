@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./sdl_image_cache.h"
 
 namespace

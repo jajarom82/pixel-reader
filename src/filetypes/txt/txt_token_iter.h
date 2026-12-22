@@ -1,6 +1,7 @@
 #ifndef TXT_TOKEN_ITER_H_
 #define TXT_TOKEN_ITER_H_
 
+#include <cstdint>
 #include "doc_api/token_iter.h"
 
 #include <vector>

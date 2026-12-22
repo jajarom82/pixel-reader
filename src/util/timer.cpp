@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./timer.h"
 
 #include <SDL/SDL.h>

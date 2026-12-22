@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./text_wrap.h"
 
 #include "util/str_utils.h"

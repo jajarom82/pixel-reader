@@ -1,6 +1,7 @@
 #ifndef SDL_UTILS_H_
 #define SDL_UTILS_H_
 
+#include <cstdint>
 #include "./sdl_pointer.h"
 #include <SDL/SDL_ttf.h>
 #include <string>

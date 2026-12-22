@@ -1,6 +1,7 @@
 #ifndef EPUB_DOC_INDEX_H_
 #define EPUB_DOC_INDEX_H_
 
+#include <cstdint>
 #include "./epub_metadata.h"
 #include "doc_api/doc_token.h"
 

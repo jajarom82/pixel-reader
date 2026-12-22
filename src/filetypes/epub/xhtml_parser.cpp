@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./xhtml_parser.h"
 
 #include "./epub_doc_addr.h"

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./browse_state.h"
 
 #include "filetypes/open_doc.h"

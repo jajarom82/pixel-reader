@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./settings_view.h"
 #include "./token_view/token_view_styling.h"
 

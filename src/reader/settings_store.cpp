@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./settings_store.h"
 #include "./state_store.h"
 #include "./util/string_serialization.h"

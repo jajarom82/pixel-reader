@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./font_catalog.h"
 
 #include "./config.h"

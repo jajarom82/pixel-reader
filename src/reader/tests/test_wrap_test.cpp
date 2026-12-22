@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "reader/text_wrap.h"
 
 #include <gtest/gtest.h>

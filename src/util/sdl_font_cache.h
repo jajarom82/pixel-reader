@@ -1,6 +1,7 @@
 #ifndef SDL_FONT_CACHE_H_
 #define SDL_FONT_CACHE_H_
 
+#include <cstdint>
 #include <SDL/SDL_ttf.h>
 #include <string>
 

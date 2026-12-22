@@ -1,6 +1,7 @@
 #ifndef TOKEN_LINE_SCROLLER_H_
 #define TOKEN_LINE_SCROLLER_H_
 
+#include <cstdint>
 #include "./display_line.h"
 
 #include "doc_api/doc_addr.h"

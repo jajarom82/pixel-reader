@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./state_store.h"
 #include "./config.h"
 #include "util/key_value_file.h"

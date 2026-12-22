@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./view_stack.h"
 
 void ViewStack::push(std::shared_ptr<View> view)

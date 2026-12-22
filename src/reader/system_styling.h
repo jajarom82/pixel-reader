@@ -1,6 +1,7 @@
 #ifndef SYSTEM_STYLING_H_
 #define SYSTEM_STYLING_H_
 
+#include <cstdint>
 #include "reader/color_theme.h"
 
 #include <functional>

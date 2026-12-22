@@ -1,6 +1,7 @@
 #ifndef SETTINGS_VIEW_H_
 #define SETTINGS_VIEW_H_
 
+#include <cstdint>
 #include "reader/view.h"
 
 #include <SDL/SDL_ttf.h>

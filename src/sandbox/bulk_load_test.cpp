@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "doc_api/token_addressing.h"
 #include "filetypes/open_doc.h"
 #include "reader/config.h"

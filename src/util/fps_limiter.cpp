@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./fps_limiter.h"
 
 #include <SDL/SDL.h>

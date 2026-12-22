@@ -1,6 +1,7 @@
 #ifndef GALLERY_VIEW_H_
 #define GALLERY_VIEW_H_
 
+#include <cstdint>
 #include "reader/view.h"
 
 #include <SDL/SDL_video.h>

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "doc_api/token_addressing.h"
 #include "filetypes/epub/epub_reader.h"
 #include "./cli_render_lines.h"

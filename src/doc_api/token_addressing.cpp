@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./token_addressing.h"
 #include "util/str_utils.h"
 #include "util/utf8.h"

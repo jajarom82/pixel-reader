@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./draw_modal_border.h"
 
 #include "sys/screen.h"

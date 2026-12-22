@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./epub_token_iter.h"
 
 #include "./epub_doc_addr.h"

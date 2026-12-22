@@ -1,6 +1,7 @@
 #ifndef DRAW_MODAL_BORDER_H_
 #define DRAW_MODAL_BORDER_H_
 
+#include <cstdint>
 #include "./color_theme.h"
 
 #include <SDL/SDL_video.h>

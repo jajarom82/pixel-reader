@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./display_line.h"
 
 DisplayLine::DisplayLine(DocAddr address, Type type)

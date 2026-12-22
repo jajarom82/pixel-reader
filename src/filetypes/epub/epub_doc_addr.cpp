@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./epub_doc_addr.h"
 
 #define TEXT_START 0

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./string_serialization.h"
 
 #include <sstream>

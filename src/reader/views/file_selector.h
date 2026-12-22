@@ -1,6 +1,7 @@
 #ifndef FILE_SELECTOR_H_
 #define FILE_SELECTOR_H_
 
+#include <cstdint>
 #include "reader/view.h"
 
 #include <SDL/SDL_video.h>

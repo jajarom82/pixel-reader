@@ -1,6 +1,7 @@
 #ifndef TXT_READER_H_
 #define TXT_READER_H_
 
+#include <cstdint>
 #include "doc_api/doc_reader.h"
 
 #include <memory>

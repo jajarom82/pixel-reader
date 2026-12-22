@@ -1,6 +1,7 @@
 #ifndef BROWSE_STATE_H_
 #define BROWSE_STATE_H_
 
+#include <cstdint>
 #include "sys/filesystem.h"
 
 #include <filesystem>

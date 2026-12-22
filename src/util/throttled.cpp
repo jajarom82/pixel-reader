@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./throttled.h"
 
 Throttled::Throttled(uint32_t init_delay_ms, uint32_t repeat_delay_ms)

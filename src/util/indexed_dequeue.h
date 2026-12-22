@@ -1,6 +1,7 @@
 #ifndef INDEXED_DEQUEUE_H_
 #define INDEXED_DEQUEUE_H_
 
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <unordered_map>

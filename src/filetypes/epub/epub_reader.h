@@ -1,6 +1,7 @@
 #ifndef EPUB_READER_H_
 #define EPUB_READER_H_
 
+#include <cstdint>
 #include "doc_api/doc_reader.h"
 #include "./epub_doc_addr.h"
 

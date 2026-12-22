@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./doc_addr.h"
 
 #include <iomanip>

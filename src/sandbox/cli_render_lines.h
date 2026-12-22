@@ -1,6 +1,7 @@
 #ifndef CLI_WRAP_LINES_H_
 #define CLI_WRAP_LINES_H_
 
+#include <cstdint>
 #include "doc_api/doc_token.h"
 #include <string>
 #include <vector>

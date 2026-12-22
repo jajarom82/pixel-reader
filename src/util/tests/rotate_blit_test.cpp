@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "../rotate_blit.h"
 
 #include <gtest/gtest.h>

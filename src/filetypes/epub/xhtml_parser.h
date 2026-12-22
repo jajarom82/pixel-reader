@@ -1,6 +1,7 @@
 #ifndef XHTML_PARSER_H_
 #define XHTML_PARSER_H_
 
+#include <cstdint>
 #include "doc_api/doc_token.h"
 
 #include <filesystem>

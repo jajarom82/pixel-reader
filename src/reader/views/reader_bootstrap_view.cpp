@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./reader_bootstrap_view.h"
 
 #include "./popup_view.h"

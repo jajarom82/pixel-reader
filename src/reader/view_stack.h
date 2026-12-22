@@ -1,6 +1,7 @@
 #ifndef VIEW_STACK_H_
 #define VIEW_STACK_H_
 
+#include <cstdint>
 #include "./view.h"
 
 #include <memory>

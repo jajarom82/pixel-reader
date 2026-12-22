@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./cli_render_lines.h"
 
 #include "doc_api/token_addressing.h"

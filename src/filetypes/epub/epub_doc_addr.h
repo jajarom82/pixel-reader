@@ -1,6 +1,7 @@
 #ifndef EPUB_DOC_ADDR_H_
 #define EPUB_DOC_ADDR_H_
 
+#include <cstdint>
 #include "doc_api/doc_addr.h"
 
 // Epub specific usage of addresses

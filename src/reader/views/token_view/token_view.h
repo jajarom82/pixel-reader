@@ -1,6 +1,7 @@
 #ifndef TOKEN_VIEW_H_
 #define TOKEN_VIEW_H_
 
+#include <cstdint>
 #include "reader/view.h"
 #include "doc_api/doc_addr.h"
 

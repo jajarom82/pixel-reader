@@ -1,6 +1,7 @@
 #ifndef DISPLAY_LINE_H_
 #define DISPLAY_LINE_H_
 
+#include <cstdint>
 #include "doc_api/doc_addr.h"
 #include <filesystem>
 #include <string>

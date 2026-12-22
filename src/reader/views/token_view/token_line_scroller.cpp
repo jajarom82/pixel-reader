@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./token_line_scroller.h"
 
 #include "doc_api/token_addressing.h"

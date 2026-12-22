@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./sdl_utils.h"
 #include "./sdl_font_cache.h"
 

@@ -1,6 +1,7 @@
 #ifndef TOKEN_VIEW_STYLING_H_
 #define TOKEN_VIEW_STYLING_H_
 
+#include <cstdint>
 #include "reader/progress_reporting.h"
 
 #include <functional>

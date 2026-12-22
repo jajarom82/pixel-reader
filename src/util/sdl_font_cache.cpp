@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./sdl_font_cache.h"
 #include "./sdl_pointer.h"
 

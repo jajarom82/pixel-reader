@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "util/string_serialization.h"
 
 #include <gtest/gtest.h>

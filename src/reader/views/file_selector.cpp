@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./file_selector.h"
 
 #include "./browse_state.h"
