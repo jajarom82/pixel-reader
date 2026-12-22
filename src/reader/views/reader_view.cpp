@@ -378,7 +378,6 @@ void ReaderView::on_keypress(SDLKey key)
     {
         switch (key) {
             case SW_BTN_A:
-            case SW_BTN_LOOKUP:
                 lookup_selected_word(*state);
                 break;
             case SW_BTN_B:
@@ -391,7 +390,9 @@ void ReaderView::on_keypress(SDLKey key)
         return;
     }
 
-    if (key == SW_BTN_LOOKUP)
+    // Word lookup is only available while not auto-scrolling: the speed
+    // buttons then open word selection instead of adjusting the speed.
+    if ((key == SW_BTN_SPEED_UP || key == SW_BTN_SPEED_DOWN) && !state->token_view->wants_continuous_render())
     {
         state->token_view->enter_word_mode();
         return;

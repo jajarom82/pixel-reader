@@ -61,7 +61,6 @@ const std::vector<ActionDef> &action_defs()
         {"add_bookmark",    SW_BTN_START,       {"START"}},
         {"speed_up",        SW_BTN_SPEED_UP,    {"R2"}},
         {"speed_down",      SW_BTN_SPEED_DOWN,  {"L2"}},
-        {"lookup",          SW_BTN_LOOKUP,      {}},
     };
     return defs;
 }
