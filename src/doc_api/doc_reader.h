@@ -1,6 +1,7 @@
 #ifndef DOC_READER_H_
 #define DOC_READER_H_
 
+#include <cstdint>
 #include "./token_iter.h"
 
 #include <filesystem>

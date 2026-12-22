@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./rotate_blit.h"
 
 #include "extern/rotozoom/SDL_rotozoom.h"

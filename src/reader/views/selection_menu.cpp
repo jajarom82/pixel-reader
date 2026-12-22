@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <iostream>
 #include "./selection_menu.h"
 

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./token_view.h"
 
 #include "./token_line_scroller.h"

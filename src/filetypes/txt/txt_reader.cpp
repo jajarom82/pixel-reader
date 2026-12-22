@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./txt_reader.h"
 #include "./txt_token_iter.h"
 #include "doc_api/token_addressing.h"

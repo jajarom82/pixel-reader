@@ -4,6 +4,7 @@
 // see http://create.stephan-brumme.com/disclaimer.html
 //
 
+#include <cstdint>
 #include "md5.h"
 
 #ifndef _MSC_VER

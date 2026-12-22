@@ -1,6 +1,7 @@
 #ifndef SELECTION_MENU_H_
 #define SELECTION_MENU_H_
 
+#include <cstdint>
 #include "reader/view.h"
 #include "util/throttled.h"
 #include "util/timer.h"

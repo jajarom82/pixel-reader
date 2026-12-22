@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./epub_toc_index.h"
 
 #include "./epub_doc_addr.h"

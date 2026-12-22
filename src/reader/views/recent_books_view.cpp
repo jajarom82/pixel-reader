@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./recent_books_view.h"
 
 #include "./cover_tile.h"

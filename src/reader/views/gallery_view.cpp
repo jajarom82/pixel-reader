@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "./gallery_view.h"
 
 #include "./browse_state.h"
