@@ -40,6 +40,64 @@ noted otherwise:
 
 **New in V1.1:** : the app opens on a gallery view of latest opened books so it's easier to share the device with other people. This gallery is limited to the 12 latest books.
 
+**New in V1.2:** the buttons are set in `keymap.cfg` (action on the left, buttons on the right). L1/R1 turn pages by default, and L2/R2 adjust the auto-scroll speed.
+
+**New in V1.3:** word lookup. When auto-scroll is off, press the speed-up or
+speed-down button to select a word: move with the D-pad, press A to look it up,
+B to cancel. The definition opens in a scrollable view. The dictionary is chosen
+in the Settings menu, under "Dictionary". See [Dictionaries](#dictionaries).
+
+## Dictionaries
+
+Dictionaries are not part of the app zip. They are optional downloads, one zip
+per language, each with its own licence notice:
+
+- `pixel_reader_dictionary_en.zip`: English, from WordNet 3.1 (definitions only).
+- `pixel_reader_dictionary_fr.zip`: French, from the Littré (XMLittré, first 300 characters of each entry).
+
+**Installing one:**
+
+1. Unzip it on your computer. The zip holds a `dictionaries` folder.
+2. Copy that `dictionaries` folder into the app folder on the SD card:
+   - Onion: `App/PixelReader/dictionaries/`
+   - MiniUI: `Tools/PixelReader.pak/dictionaries/`
+   - Do not put it in the root of the SD card.
+3. Open the Settings menu and select **Dictionary**. Each press cycles through
+   the dictionaries that are actually installed. The default is `en`.
+
+If no dictionary is installed, the row shows "none installed" and lookups show
+a message explaining where to copy the file.
+
+**Adding a language that is not included:**
+
+A dictionary is a plain text file named `<name>.dict` in the `dictionaries`
+folder. Each line holds one headword and its definition, separated by a tab:
+
+```
+headword<TAB>definition
+```
+
+- Encode in UTF-8, with `\n` line endings. Headwords are lowercase, and a
+  definition must not contain a tab or a newline.
+- Sort the lines by bytes: `LC_ALL=C sort`. The app searches the file by binary
+  search, so an unsorted file gives wrong results.
+- The file name without `.dict` is the name shown in the Settings menu.
+
+To build one from an existing source:
+
+- **StarDict** dictionaries (`.idx`/`.dict`, the dictionary file can be
+  compressed with `dictzip`): decompress the `.dict` file, then run
+  `tools/stardict_to_dict.cpp`:
+  `./stardict_to_dict file.idx file.dict out.dict 300`
+  The output is already sorted and in the right format.
+- **WordNet** databases: `tools/wordnet_to_dict.cpp` (see its header comment).
+- **Other sources**: write a small converter that emits the format above, then
+  sort it. Check the source's licence before distributing the result, and
+  include its notice next to the file.
+
+To check a new dictionary, `tools/dictionary_lookup_test.cpp` verifies that
+every headword in the file can be found.
+
 ## Miyoo Mini Installation
 
 Supports Onion, MiniUI, and the default/factory OS.
