@@ -3,7 +3,6 @@
 
 #include "sys/screen.h"
 #include "sys/keymap.h"
-#include "reader/shoulder_keymap.h"
 #include "reader/system_styling.h"
 #include "util/sdl_utils.h"
 
@@ -378,25 +377,6 @@ void SelectionMenu::on_keypress(SDLKey key)
         case SW_BTN_DOWN:
             on_move_down(1);
             break;
-        case SW_BTN_L1:
-        case SW_BTN_R1:
-        case SW_BTN_L2:
-        case SW_BTN_R2:
-            {
-                auto [l_key, r_key] = get_shoulder_keymap_lr(
-                    styling.get_shoulder_keymap()
-                );
-
-                if (key == l_key)
-                {
-                    key = SW_BTN_LEFT;
-                }
-                else if (key == r_key)
-                {
-                    key = SW_BTN_RIGHT;
-                }
-            }
-            // fallthrough
         case SW_BTN_LEFT:
         case SW_BTN_RIGHT:
             if (key == SW_BTN_LEFT)
@@ -430,10 +410,6 @@ void SelectionMenu::on_keyheld(SDLKey key, uint32_t held_time_ms)
         case SW_BTN_DOWN:
         case SW_BTN_LEFT:
         case SW_BTN_RIGHT:
-        case SW_BTN_L1:
-        case SW_BTN_R1:
-        case SW_BTN_L2:
-        case SW_BTN_R2:
             if (scroll_throttle(held_time_ms))
             {
                 on_keypress(key);

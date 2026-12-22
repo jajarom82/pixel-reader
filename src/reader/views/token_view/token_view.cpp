@@ -6,7 +6,6 @@
 #include "doc_api/doc_reader.h"
 #include "reader/config.h"
 #include "reader/system_styling.h"
-#include "reader/shoulder_keymap.h"
 #include "sys/keymap.h"
 #include "sys/screen.h"
 #include "util/sdl_utils.h"
@@ -389,17 +388,16 @@ void TokenView::scroll(int num_lines)
 
 void TokenView::on_keypress(SDLKey key)
 {
-    // Fixed bindings while auto-scrolling, independent of the remappable
-    // shoulder_keymap used for page-turning below: L2/R2 always adjust
-    // speed, and any directional press or Y again stops it (safety net -
-    // easy to get out of even if speed/toggle bindings are forgotten).
+    // While auto-scrolling, the speed actions adjust speed, and any
+    // directional press or the auto-scroll button again stops it (a safety
+    // net, so it can always be left even if bindings are forgotten).
     if (state->auto_scroll_active)
     {
         switch (key) {
-            case SW_BTN_L2:
+            case SW_BTN_SPEED_DOWN:
                 adjust_auto_scroll_speed(-1);
                 return;
-            case SW_BTN_R2:
+            case SW_BTN_SPEED_UP:
                 adjust_auto_scroll_speed(1);
                 return;
             case SW_BTN_Y:
@@ -426,25 +424,6 @@ void TokenView::on_keypress(SDLKey key)
         case SW_BTN_DOWN:
             scroll(1);
             break;
-        case SW_BTN_L1:
-        case SW_BTN_R1:
-        case SW_BTN_L2:
-        case SW_BTN_R2:
-            {
-                auto [l_key, r_key] = get_shoulder_keymap_lr(
-                    state->sys_styling.get_shoulder_keymap()
-                );
-
-                if (key == l_key)
-                {
-                    key = SW_BTN_LEFT;
-                }
-                else if (key == r_key)
-                {
-                    key = SW_BTN_RIGHT;
-                }
-            }
-            // fallthrough
         case SW_BTN_LEFT:
         case SW_BTN_RIGHT:
             if (key == SW_BTN_LEFT)
@@ -463,7 +442,7 @@ void TokenView::on_keypress(SDLKey key)
 
 void TokenView::on_keyheld(SDLKey key, uint32_t held_time_ms)
 {
-    if (state->auto_scroll_active && (key == SW_BTN_L2 || key == SW_BTN_R2))
+    if (state->auto_scroll_active && (key == SW_BTN_SPEED_UP || key == SW_BTN_SPEED_DOWN))
     {
         if (state->auto_scroll_speed_throttle(held_time_ms))
         {
@@ -482,10 +461,6 @@ void TokenView::on_keyheld(SDLKey key, uint32_t held_time_ms)
             break;
         case SW_BTN_LEFT:
         case SW_BTN_RIGHT:
-        case SW_BTN_L1:
-        case SW_BTN_R1:
-        case SW_BTN_L2:
-        case SW_BTN_R2:
             if (state->page_scroll_throttle(held_time_ms))
             {
                 on_keypress(key);

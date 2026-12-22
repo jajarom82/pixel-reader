@@ -43,7 +43,6 @@ class SettingsView: public View
     void on_change_theme(int dir);
     void on_change_font_size(int dir);
     void on_change_font_name(int dir);
-    void on_change_shoulder_keymap(int dir);
     void on_change_rotation(int dir);
     void on_change_custom_color(bool is_background, int channel, int dir);
     void on_change_browse_view_mode(int dir);

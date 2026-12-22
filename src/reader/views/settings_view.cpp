@@ -7,7 +7,6 @@
 #include "reader/font_catalog.h"
 #include "reader/rotation.h"
 #include "reader/settings_store.h"
-#include "reader/shoulder_keymap.h"
 #include "reader/system_styling.h"
 #include "sys/keymap.h"
 #include "sys/screen.h"
@@ -54,12 +53,6 @@ SettingsView::SettingsView(
         [this] { return std::filesystem::path(sys_styling.get_font_name()).filename().stem().string(); },
         [this](int dir) { on_change_font_name(dir); },
         [this]() -> TTF_Font * { return sys_styling.get_loaded_font(); }
-    });
-    rows.push_back(Row{
-        [] { return std::string("Shoulder keymap:"); },
-        [this] { return get_shoulder_keymap_display_name(sys_styling.get_shoulder_keymap()); },
-        [this](int dir) { on_change_shoulder_keymap(dir); },
-        nullptr
     });
     rows.push_back(Row{
         [] { return std::string("Rotation:"); },
@@ -298,16 +291,6 @@ void SettingsView::on_change_font_name(int dir)
         (dir < 0) ?
             get_prev_font_name(font_name) :
             get_next_font_name(font_name)
-    );
-}
-
-void SettingsView::on_change_shoulder_keymap(int dir)
-{
-    const auto &keymap = sys_styling.get_shoulder_keymap();
-    sys_styling.set_shoulder_keymap(
-        (dir < 0) ?
-            get_prev_shoulder_keymap(keymap) :
-            get_next_shoulder_keymap(keymap)
     );
 }
 

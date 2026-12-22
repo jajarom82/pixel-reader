@@ -17,3 +17,9 @@
 #define SW_BTN_START    SDLK_RETURN
 #define SW_BTN_MENU     SDLK_ESCAPE
 #define SW_BTN_POWER    SDLK_FIRST
+
+// Not device keys: canonical actions only produced by remapping (see
+// keymap.cfg). Speed adjustment during auto-scroll, so it doesn't depend on
+// which physical shoulder button it's bound to.
+#define SW_BTN_SPEED_UP   SDLK_F1
+#define SW_BTN_SPEED_DOWN SDLK_F2

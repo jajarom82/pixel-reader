@@ -53,7 +53,6 @@
 #endif
 
 #define DEFAULT_SHOW_PROGRESS true
-#define DEFAULT_SHOULDER_KEYMAP "LR"
 #define DEFAULT_ROTATION "0"
 #define DEFAULT_BROWSE_VIEW_MODE "list"
 

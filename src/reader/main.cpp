@@ -4,7 +4,6 @@
 #include "./font_catalog.h"
 #include "./rotation.h"
 #include "./settings_store.h"
-#include "./shoulder_keymap.h"
 #include "./state_store.h"
 #include "./system_styling.h"
 #include "./color_theme_def.h"
@@ -323,7 +322,6 @@ int main(int argc, char **argv)
         init_font_name,
         init_font_size,
         get_valid_theme(settings_get_color_theme(state_store).value_or(DEFAULT_COLOR_THEME)),
-        get_valid_shoulder_keymap(settings_get_shoulder_keymap(state_store).value_or(DEFAULT_SHOULDER_KEYMAP)),
         rotation
     );
     sys_styling.subscribe_to_changes([&](SystemStyling::ChangeId change_id) {
@@ -331,7 +329,6 @@ int main(int argc, char **argv)
         settings_set_color_theme(state_store, sys_styling.get_color_theme());
         settings_set_font_name(state_store, sys_styling.get_font_name());
         settings_set_font_size(state_store, sys_styling.get_font_size());
-        settings_set_shoulder_keymap(state_store, sys_styling.get_shoulder_keymap());
         settings_set_rotation(state_store, sys_styling.get_rotation());
         settings_set_custom_background_color(state_store, sys_styling.get_custom_background_color());
         settings_set_custom_main_text_color(state_store, sys_styling.get_custom_main_text_color());
@@ -405,10 +402,8 @@ int main(int argc, char **argv)
             SW_BTN_DOWN,
             SW_BTN_LEFT,
             SW_BTN_RIGHT,
-            SW_BTN_L1,
-            SW_BTN_R1,
-            SW_BTN_L2,
-            SW_BTN_R2
+            SW_BTN_SPEED_UP,
+            SW_BTN_SPEED_DOWN
         })
     );
     SystemKeyChordTracker chord_tracker;

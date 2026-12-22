@@ -17,7 +17,6 @@ public:
         FONT_NAME,
         FONT_SIZE,
         COLOR_THEME,
-        SHOULDER_KEYMAP,
         ROTATION,
         CUSTOM_COLORS,
     };
@@ -31,7 +30,6 @@ public:
         const std::string &font_name,
         uint32_t font_size,
         const std::string &color_theme,
-        const std::string &shoulder_keymap,
         const std::string &rotation
     );
     virtual ~SystemStyling();
@@ -51,10 +49,6 @@ public:
     void set_color_theme(const std::string &color_theme);
     const std::string &get_color_theme() const;
     const ColorTheme &get_loaded_color_theme() const;
-
-    // shoulder keymap
-    const std::string &get_shoulder_keymap() const;
-    void set_shoulder_keymap(const std::string &keymap);
 
     // rotation
     const std::string &get_rotation() const;

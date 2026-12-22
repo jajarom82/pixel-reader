@@ -14,61 +14,55 @@
 namespace
 {
 
+// Physical buttons as named in the config file, mapped to the raw key code
+// the device sends for them (right-hand side of a line). MENU and POWER are
+// deliberately absent: they stay fixed and are never remapped.
+const std::unordered_map<std::string, SDLKey> &button_names()
+{
+    static const std::unordered_map<std::string, SDLKey> names = {
+        {"UP", SW_BTN_UP},
+        {"DOWN", SW_BTN_DOWN},
+        {"LEFT", SW_BTN_LEFT},
+        {"RIGHT", SW_BTN_RIGHT},
+        {"A", SW_BTN_A},
+        {"B", SW_BTN_B},
+        {"X", SW_BTN_X},
+        {"Y", SW_BTN_Y},
+        {"L1", SW_BTN_L1},
+        {"R1", SW_BTN_R1},
+        {"L2", SW_BTN_L2},
+        {"R2", SW_BTN_R2},
+        {"START", SW_BTN_START},
+        {"SELECT", SW_BTN_SELECT},
+    };
+    return names;
+}
+
 struct ActionDef
 {
-    std::string name;
-    SDLKey action; // also doubles as this action's default physical key -
-                   // SW_BTN_* is literally defined as that default keysym.
+    std::string name;             // left-hand side of a line
+    SDLKey canonical;             // value the views handle for this action
+    std::vector<std::string> default_buttons;
 };
 
+// Keep in sync with the defaults block in cross-compile/miyoo-mini/keymap.cfg.
 const std::vector<ActionDef> &action_defs()
 {
     static const std::vector<ActionDef> defs = {
-        {"UP",     SW_BTN_UP},
-        {"DOWN",   SW_BTN_DOWN},
-        {"LEFT",   SW_BTN_LEFT},
-        {"RIGHT",  SW_BTN_RIGHT},
-        {"A",      SW_BTN_A},
-        {"B",      SW_BTN_B},
-        {"X",      SW_BTN_X},
-        {"Y",      SW_BTN_Y},
-        {"L1",     SW_BTN_L1},
-        {"R1",     SW_BTN_R1},
-        {"L2",     SW_BTN_L2},
-        {"R2",     SW_BTN_R2},
-        {"SELECT", SW_BTN_SELECT},
-        {"START",  SW_BTN_START},
-        {"MENU",   SW_BTN_MENU},
-        {"POWER",  SW_BTN_POWER},
+        {"next_page",       SW_BTN_RIGHT,       {"RIGHT", "R1"}},
+        {"prev_page",       SW_BTN_LEFT,        {"LEFT", "L1"}},
+        {"next_line",       SW_BTN_DOWN,        {"DOWN"}},
+        {"prev_line",       SW_BTN_UP,          {"UP"}},
+        {"auto-scroll",     SW_BTN_Y,           {"Y"}},
+        {"toggle_title",    SW_BTN_A,           {"A"}},
+        {"back",            SW_BTN_B,           {"B"}},
+        {"settings",        SW_BTN_X,           {"X"}},
+        {"toc_bookmarks",   SW_BTN_SELECT,      {"SELECT"}},
+        {"add_bookmark",    SW_BTN_START,       {"START"}},
+        {"speed_up",        SW_BTN_SPEED_UP,    {"R2"}},
+        {"speed_down",      SW_BTN_SPEED_DOWN,  {"L2"}},
     };
     return defs;
-}
-
-// Symbolic names for the physical keysyms this app's defaults use, so the
-// config file can be written/read without anyone needing to know raw SDL
-// keysym numbers. Not a generic SDL keysym name parser - just this closed,
-// known set.
-const std::unordered_map<std::string, SDLKey> &physical_key_names()
-{
-    static const std::unordered_map<std::string, SDLKey> names = {
-        {"UP", SDLK_UP},
-        {"DOWN", SDLK_DOWN},
-        {"LEFT", SDLK_LEFT},
-        {"RIGHT", SDLK_RIGHT},
-        {"SPACE", SDLK_SPACE},
-        {"LCTRL", SDLK_LCTRL},
-        {"LSHIFT", SDLK_LSHIFT},
-        {"LALT", SDLK_LALT},
-        {"RCTRL", SDLK_RCTRL},
-        {"RETURN", SDLK_RETURN},
-        {"ESCAPE", SDLK_ESCAPE},
-        {"TAB", SDLK_TAB},
-        {"BACKSPACE", SDLK_BACKSPACE},
-        {"e", SDLK_e},
-        {"t", SDLK_t},
-        {"POWER", SDLK_FIRST},
-    };
-    return names;
 }
 
 const ActionDef *find_action_by_name(const std::string &name)
@@ -81,18 +75,6 @@ const ActionDef *find_action_by_name(const std::string &name)
         }
     }
     return nullptr;
-}
-
-std::string action_name_of(SDLKey action)
-{
-    for (const auto &def : action_defs())
-    {
-        if (def.action == action)
-        {
-            return def.name;
-        }
-    }
-    return "?";
 }
 
 std::vector<std::string> split_on_commas(const std::string &value)
@@ -115,24 +97,27 @@ std::vector<std::string> split_on_commas(const std::string &value)
     return parts;
 }
 
-struct Binding
+struct Claim
 {
-    SDLKey action;
+    std::string action;
     int line_no;
 };
 
+// raw physical key -> canonical action key
 std::unordered_map<SDLKey, SDLKey> g_physical_to_action;
 
 } // namespace
 
 void load_button_remap()
 {
-    // Every action starts on its built-in key, so anything the file doesn't
-    // mention keeps working exactly as before.
+    // Each button starts with the action it has by default.
     g_physical_to_action.clear();
     for (const auto &def : action_defs())
     {
-        g_physical_to_action[def.action] = def.action;
+        for (const auto &button : def.default_buttons)
+        {
+            g_physical_to_action[button_names().at(button)] = def.canonical;
+        }
     }
 
     std::ifstream file(KEYMAP_CONFIG_PATH);
@@ -141,10 +126,10 @@ void load_button_remap()
         return;
     }
 
-    // Lines are applied top to bottom, so when a physical key is listed
-    // more than once the last line in the file wins. Remember which line
-    // claimed each key so a conflict can be reported with both locations.
-    std::unordered_map<SDLKey, Binding> claimed_by_file;
+    // Lines are applied top to bottom: a button listed on several lines ends
+    // up with the last one. Remember who claimed each button so a conflict
+    // can be reported with both line numbers.
+    std::unordered_map<SDLKey, Claim> claimed_by_file;
 
     std::string raw_line;
     int line_no = 0;
@@ -162,7 +147,7 @@ void load_button_remap()
         if (eq_pos == std::string::npos)
         {
             std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
-                << ": expected ACTION = KEY, ignoring" << std::endl;
+                << ": expected ACTION = BUTTON, ignoring" << std::endl;
             continue;
         }
 
@@ -182,26 +167,26 @@ void load_button_remap()
                 continue;
             }
 
-            auto key_it = physical_key_names().find(token);
-            if (key_it == physical_key_names().end())
+            auto button_it = button_names().find(token);
+            if (button_it == button_names().end())
             {
                 std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
-                    << ": unknown key \"" << token << "\", ignoring" << std::endl;
+                    << ": unknown button \"" << token << "\", ignoring" << std::endl;
                 continue;
             }
-            SDLKey physical = key_it->second;
+            SDLKey physical = button_it->second;
 
             auto prev = claimed_by_file.find(physical);
-            if (prev != claimed_by_file.end() && prev->second.action != def->action)
+            if (prev != claimed_by_file.end() && prev->second.action != action_name)
             {
                 std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
-                    << ": key \"" << token << "\" was bound to " << action_name_of(prev->second.action)
+                    << ": button \"" << token << "\" was assigned to " << prev->second.action
                     << " on line " << prev->second.line_no
-                    << ", now bound to " << action_name << std::endl;
+                    << ", now assigned to " << action_name << std::endl;
             }
 
-            g_physical_to_action[physical] = def->action;
-            claimed_by_file[physical] = Binding{def->action, line_no};
+            g_physical_to_action[physical] = def->canonical;
+            claimed_by_file[physical] = Claim{action_name, line_no};
         }
     }
 }
@@ -215,9 +200,9 @@ SDLKey remap_physical_key(SDLKey raw_key)
 std::vector<SDLKey> physical_keys_for_actions(const std::vector<SDLKey> &actions)
 {
     std::vector<SDLKey> result;
-    for (const auto &[physical, action] : g_physical_to_action)
+    for (const auto &[physical, canonical] : g_physical_to_action)
     {
-        if (std::find(actions.begin(), actions.end(), action) != actions.end())
+        if (std::find(actions.begin(), actions.end(), canonical) != actions.end())
         {
             result.push_back(physical);
         }
