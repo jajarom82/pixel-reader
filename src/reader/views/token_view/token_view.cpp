@@ -9,6 +9,7 @@
 #include "sys/keymap.h"
 #include "sys/screen.h"
 #include "util/sdl_utils.h"
+#include "util/str_utils.h"
 #include "util/throttled.h"
 
 #include <algorithm>
@@ -63,6 +64,11 @@ struct TokenViewState
     float pixel_accum = 0.0f;
     int pixel_offset = 0;
     Throttled auto_scroll_speed_throttle;
+
+    // Word cursor: which visible text line, and which word on that line.
+    bool word_mode = false;
+    int word_line = 0;
+    int word_index = 0;
 
     int num_display_lines() const
     {
@@ -138,6 +144,165 @@ struct TokenViewState
     }
 };
 
+namespace
+{
+
+using WordSpan = std::pair<size_t, size_t>;
+
+// Byte ranges of the whitespace-separated words in `text`.
+std::vector<WordSpan> word_spans(const std::string &text)
+{
+    std::vector<WordSpan> spans;
+    size_t i = 0;
+    while (i < text.size())
+    {
+        while (i < text.size() && is_whitespace(text[i]))
+        {
+            ++i;
+        }
+        if (i >= text.size())
+        {
+            break;
+        }
+        size_t start = i;
+        while (i < text.size() && !is_whitespace(text[i]))
+        {
+            ++i;
+        }
+        spans.emplace_back(start, i);
+    }
+    return spans;
+}
+
+const TextLine *visible_text_line(TokenViewState &s, int index)
+{
+    if (index < 0 || index >= s.num_text_display_lines())
+    {
+        return nullptr;
+    }
+    const DisplayLine *line = s.line_scroller.get_line_relative(index);
+    if (!line || line->type != DisplayLine::Type::Text)
+    {
+        return nullptr;
+    }
+    return static_cast<const TextLine *>(line);
+}
+
+// Nearest visible text line in direction `step` from `from` that has words.
+int find_line_with_words(TokenViewState &s, int from, int step)
+{
+    for (int i = from + step; i >= 0 && i < s.num_text_display_lines(); i += step)
+    {
+        const TextLine *line = visible_text_line(s, i);
+        if (line && !word_spans(line->text).empty())
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void move_word_cursor(TokenViewState &s, int dir)
+{
+    const TextLine *line = visible_text_line(s, s.word_line);
+    int count = line ? static_cast<int>(word_spans(line->text).size()) : 0;
+    int next = s.word_index + dir;
+
+    if (next >= 0 && next < count)
+    {
+        s.word_index = next;
+    }
+    else
+    {
+        int line_index = find_line_with_words(s, s.word_line, dir);
+        if (line_index >= 0)
+        {
+            s.word_line = line_index;
+            int new_count = static_cast<int>(word_spans(visible_text_line(s, line_index)->text).size());
+            s.word_index = dir > 0 ? 0 : new_count - 1;
+        }
+    }
+    s.needs_render = true;
+}
+
+void move_word_line(TokenViewState &s, int dir)
+{
+    int line_index = find_line_with_words(s, s.word_line, dir);
+    if (line_index < 0)
+    {
+        return;
+    }
+    s.word_line = line_index;
+    int count = static_cast<int>(word_spans(visible_text_line(s, line_index)->text).size());
+    if (s.word_index >= count)
+    {
+        s.word_index = count - 1;
+    }
+    s.needs_render = true;
+}
+
+} // namespace
+
+void TokenView::enter_word_mode()
+{
+    if (state->word_mode)
+    {
+        return;
+    }
+
+    stop_auto_scroll();
+
+    for (int i = 0; i < state->num_text_display_lines(); ++i)
+    {
+        const TextLine *line = visible_text_line(*state, i);
+        if (line && !word_spans(line->text).empty())
+        {
+            state->word_mode = true;
+            state->word_line = i;
+            state->word_index = 0;
+            state->needs_render = true;
+            return;
+        }
+    }
+}
+
+void TokenView::exit_word_mode()
+{
+    if (state->word_mode)
+    {
+        state->word_mode = false;
+        state->needs_render = true;
+    }
+}
+
+bool TokenView::in_word_mode() const
+{
+    return state->word_mode;
+}
+
+std::optional<std::string> TokenView::selected_word() const
+{
+    if (!state->word_mode)
+    {
+        return std::nullopt;
+    }
+
+    const TextLine *line = visible_text_line(*state, state->word_line);
+    if (!line)
+    {
+        return std::nullopt;
+    }
+
+    auto spans = word_spans(line->text);
+    if (state->word_index < 0 || state->word_index >= static_cast<int>(spans.size()))
+    {
+        return std::nullopt;
+    }
+
+    auto [start, end] = spans[state->word_index];
+    return line->text.substr(start, end - start);
+}
+
 TokenView::TokenView(std::shared_ptr<DocReader> reader, DocAddr address, SystemStyling &sys_styling, TokenViewStyling &token_view_styling)
     : state(std::make_unique<TokenViewState>(reader, address, sys_styling, token_view_styling))
 {
@@ -156,6 +321,15 @@ bool TokenView::render(SDL_Surface *dest_surface, bool force_render)
     state->needs_render = false;
 
     scroll(0);  // Will adjust scroll position if necessary for end of book
+
+    if (state->word_mode)
+    {
+        const TextLine *cursor_line = visible_text_line(*state, state->word_line);
+        if (!cursor_line || state->word_index >= static_cast<int>(word_spans(cursor_line->text).size()))
+        {
+            state->word_mode = false;
+        }
+    }
 
     TTF_Font *font = state->current_font;
     const auto &theme = state->sys_styling.get_loaded_color_theme();
@@ -294,6 +468,33 @@ bool TokenView::render(SDL_Surface *dest_surface, bool force_render)
         line_y += line_height;
     }
 
+    if (state->word_mode)
+    {
+        const TextLine *cursor_line = visible_text_line(*state, state->word_line);
+        auto spans = cursor_line ? word_spans(cursor_line->text) : std::vector<WordSpan>();
+        if (cursor_line && state->word_index < static_cast<int>(spans.size()))
+        {
+            const std::string &text = cursor_line->text;
+            auto [start, end] = spans[state->word_index];
+            std::string before = text.substr(0, start);
+            std::string word = text.substr(start, end - start);
+
+            int full_w = 0, prefix_w = 0, h = 0;
+            TTF_SizeUTF8(font, text.c_str(), &full_w, &h);
+            TTF_SizeUTF8(font, before.c_str(), &prefix_w, &h);
+
+            int x = TEXT_SIDE_MARGIN + prefix_w + (cursor_line->centered ? (SCREEN_WIDTH - 2 * TEXT_SIDE_MARGIN - full_w) / 2 : 0);
+            int y = padding_y + state->word_line * line_height + line_padding / 2;
+
+            auto surface = surface_unique_ptr { TTF_RenderUTF8_Shaded(font, word.c_str(), theme.highlight_text, theme.highlight_background) };
+            if (surface)
+            {
+                SDL_Rect dest_rect = { static_cast<Sint16>(x), static_cast<Sint16>(y), 0, 0 };
+                SDL_BlitSurface(surface.get(), nullptr, dest_surface, &dest_rect);
+            }
+        }
+    }
+
     if (state->token_view_styling.get_show_title_bar())
     {
         // Recompute for short book case
@@ -388,6 +589,27 @@ void TokenView::scroll(int num_lines)
 
 void TokenView::on_keypress(SDLKey key)
 {
+    if (state->word_mode)
+    {
+        switch (key) {
+            case SW_BTN_LEFT:
+                move_word_cursor(*state, -1);
+                break;
+            case SW_BTN_RIGHT:
+                move_word_cursor(*state, 1);
+                break;
+            case SW_BTN_UP:
+                move_word_line(*state, -1);
+                break;
+            case SW_BTN_DOWN:
+                move_word_line(*state, 1);
+                break;
+            default:
+                break;
+        }
+        return;
+    }
+
     // While auto-scrolling, the speed actions adjust speed, and any
     // directional press or the auto-scroll button again stops it (a safety
     // net, so it can always be left even if bindings are forgotten).
@@ -442,6 +664,11 @@ void TokenView::on_keypress(SDLKey key)
 
 void TokenView::on_keyheld(SDLKey key, uint32_t held_time_ms)
 {
+    if (state->word_mode)
+    {
+        return;
+    }
+
     if (state->auto_scroll_active && (key == SW_BTN_SPEED_UP || key == SW_BTN_SPEED_DOWN))
     {
         if (state->auto_scroll_speed_throttle(held_time_ms))

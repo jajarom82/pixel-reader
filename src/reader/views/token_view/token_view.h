@@ -6,6 +6,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -48,6 +49,13 @@ public:
     void set_title_progress(int percent);
 
     void set_on_scroll(std::function<void(DocAddr)> callback);
+
+    // Word cursor, used to pick a word for dictionary lookup. Moves over the
+    // words of the visible text lines with the directional buttons.
+    void enter_word_mode();
+    void exit_word_mode();
+    bool in_word_mode() const;
+    std::optional<std::string> selected_word() const;
 };
 
 #endif

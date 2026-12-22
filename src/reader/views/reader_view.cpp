@@ -1,9 +1,12 @@
 #include "./reader_view.h"
 
+#include "./definition_view.h"
 #include "./selection_menu.h"
 #include "./token_view/token_view.h"
 #include "./token_view/token_view_styling.h"
 
+#include "reader/config.h"
+#include "reader/dictionary.h"
 #include "reader/state_store.h"
 #include "reader/system_styling.h"
 #include "reader/view_stack.h"
@@ -17,6 +20,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
 #include <iostream>
 
 struct ReaderViewState
@@ -168,6 +172,65 @@ void toggle_bookmark_here(ReaderViewState &state)
     }
 }
 
+// Dictionary headwords are lowercase. Strip the punctuation around a word in
+// running text ("word," or "(word)"), keeping letters, digits, apostrophes
+// and hyphens inside it.
+std::string normalize_lookup_word(const std::string &raw)
+{
+    auto is_word_char = [](char c) {
+        return std::isalnum(static_cast<unsigned char>(c)) || c == '\'' || c == '-';
+    };
+
+    size_t start = 0, end = raw.size();
+    while (start < end && !is_word_char(raw[start]))
+    {
+        ++start;
+    }
+    while (end > start && !is_word_char(raw[end - 1]))
+    {
+        --end;
+    }
+
+    std::string word = raw.substr(start, end - start);
+    for (char &c : word)
+    {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return word;
+}
+
+void lookup_selected_word(ReaderViewState &state)
+{
+    auto selected = state.token_view->selected_word();
+    if (!selected)
+    {
+        return;
+    }
+
+    std::string word = normalize_lookup_word(*selected);
+    if (word.empty())
+    {
+        return;
+    }
+
+    std::string body;
+    if (auto definition = lookup_dictionary_definition(DICTIONARY_EN_PATH, word))
+    {
+        body = *definition;
+    }
+    else if (std::filesystem::exists(DICTIONARY_EN_PATH))
+    {
+        body = "No entry for this word.";
+    }
+    else
+    {
+        body = "Dictionary not installed. Copy en.dict into the dictionaries folder next to the app.";
+    }
+
+    state.token_view->exit_word_mode();
+    state.view_stack.push(std::make_shared<DefinitionView>(word, body, state.sys_styling));
+}
+
 void open_toc_menu(ReaderView &reader_view, ReaderViewState &state)
 {
     const auto &toc = state.reader->get_table_of_contents();
@@ -310,6 +373,29 @@ bool ReaderView::is_done()
 
 void ReaderView::on_keypress(SDLKey key)
 {
+    if (state->token_view->in_word_mode())
+    {
+        switch (key) {
+            case SW_BTN_A:
+            case SW_BTN_LOOKUP:
+                lookup_selected_word(*state);
+                break;
+            case SW_BTN_B:
+                state->token_view->exit_word_mode();
+                break;
+            default:
+                state->token_view->on_keypress(key);
+                break;
+        }
+        return;
+    }
+
+    if (key == SW_BTN_LOOKUP)
+    {
+        state->token_view->enter_word_mode();
+        return;
+    }
+
     if (key == SW_BTN_B)
     {
         state->is_done = true;

@@ -23,3 +23,4 @@
 // which physical shoulder button it's bound to.
 #define SW_BTN_SPEED_UP   SDLK_F1
 #define SW_BTN_SPEED_DOWN SDLK_F2
+#define SW_BTN_LOOKUP     SDLK_F3
