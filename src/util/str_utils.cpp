@@ -1,6 +1,7 @@
 #include "./str_utils.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 
 namespace

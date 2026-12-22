@@ -1,5 +1,6 @@
 #include "./rotation.h"
 
+#include <cstdint>
 #include <utility>
 #include <vector>
 
