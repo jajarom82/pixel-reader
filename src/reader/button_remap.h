@@ -5,13 +5,14 @@
 
 #include <vector>
 
-// Loads KEYMAP_CONFIG_PATH if present (one "ACTION = PHYSICAL[,PHYSICAL...]"
-// line per logical button - see cross-compile/miyoo-mini/keymap.cfg for the
-// shipped default and the full list of valid names), falling back silently
-// to the hardcoded defaults in sys/keymap.h for any action missing from the
-// file, or for all of them if the file doesn't exist at all. Safe to call
-// more than once - each call fully replaces the loaded mapping. Must be
-// called once at startup before any of the functions below are used.
+// Loads KEYMAP_CONFIG_PATH if present, one "ACTION = KEY[,KEY...]" line per
+// logical button (see cross-compile/miyoo-mini/keymap.cfg for the shipped
+// defaults and valid names). Every action starts on its hardcoded default
+// from sys/keymap.h; lines are then applied in file order, so a key listed
+// on several lines ends up with the last one. A missing file means all
+// defaults. Safe to call more than once - each call fully replaces the
+// loaded mapping. Must be called once at startup before any of the
+// functions below are used.
 void load_button_remap();
 
 // Translates a raw SDL keysym (as reported by SDL_PollEvent) into the

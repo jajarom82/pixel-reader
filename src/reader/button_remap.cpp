@@ -2,13 +2,14 @@
 
 #include "./config.h"
 #include "sys/keymap.h"
-#include "util/key_value_file.h"
 #include "util/str_utils.h"
 
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -70,6 +71,30 @@ const std::unordered_map<std::string, SDLKey> &physical_key_names()
     return names;
 }
 
+const ActionDef *find_action_by_name(const std::string &name)
+{
+    for (const auto &def : action_defs())
+    {
+        if (def.name == name)
+        {
+            return &def;
+        }
+    }
+    return nullptr;
+}
+
+std::string action_name_of(SDLKey action)
+{
+    for (const auto &def : action_defs())
+    {
+        if (def.action == action)
+        {
+            return def.name;
+        }
+    }
+    return "?";
+}
+
 std::vector<std::string> split_on_commas(const std::string &value)
 {
     std::vector<std::string> parts;
@@ -90,44 +115,93 @@ std::vector<std::string> split_on_commas(const std::string &value)
     return parts;
 }
 
+struct Binding
+{
+    SDLKey action;
+    int line_no;
+};
+
 std::unordered_map<SDLKey, SDLKey> g_physical_to_action;
 
 } // namespace
 
 void load_button_remap()
 {
+    // Every action starts on its built-in key, so anything the file doesn't
+    // mention keeps working exactly as before.
     g_physical_to_action.clear();
-
-    auto kv = load_key_value(KEYMAP_CONFIG_PATH); // empty map if the file doesn't exist
-
     for (const auto &def : action_defs())
     {
-        auto it = kv.find(def.name);
-        if (it == kv.end())
+        g_physical_to_action[def.action] = def.action;
+    }
+
+    std::ifstream file(KEYMAP_CONFIG_PATH);
+    if (!file)
+    {
+        return;
+    }
+
+    // Lines are applied top to bottom, so when a physical key is listed
+    // more than once the last line in the file wins. Remember which line
+    // claimed each key so a conflict can be reported with both locations.
+    std::unordered_map<SDLKey, Binding> claimed_by_file;
+
+    std::string raw_line;
+    int line_no = 0;
+    while (std::getline(file, raw_line))
+    {
+        ++line_no;
+
+        std::string line = strip_whitespace(raw_line);
+        if (line.empty() || line[0] == '#')
         {
-            g_physical_to_action[def.action] = def.action;
             continue;
         }
 
-        bool any_bound = false;
-        for (const auto &token : split_on_commas(it->second))
+        auto eq_pos = line.find('=');
+        if (eq_pos == std::string::npos)
         {
-            auto name_it = physical_key_names().find(token);
-            if (name_it == physical_key_names().end())
-            {
-                std::cerr << KEYMAP_CONFIG_PATH << ": unknown physical key name \""
-                    << token << "\" for action " << def.name << ", ignoring" << std::endl;
-                continue;
-            }
-            g_physical_to_action[name_it->second] = def.action;
-            any_bound = true;
+            std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
+                << ": expected ACTION = KEY, ignoring" << std::endl;
+            continue;
         }
 
-        if (!any_bound)
+        std::string action_name = strip_whitespace(line.substr(0, eq_pos));
+        const ActionDef *def = find_action_by_name(action_name);
+        if (!def)
         {
-            // The line was present but nothing on it parsed - fall back
-            // rather than leaving this action completely unreachable.
-            g_physical_to_action[def.action] = def.action;
+            std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
+                << ": unknown action \"" << action_name << "\", ignoring" << std::endl;
+            continue;
+        }
+
+        for (const auto &token : split_on_commas(line.substr(eq_pos + 1)))
+        {
+            if (token.empty())
+            {
+                continue;
+            }
+
+            auto key_it = physical_key_names().find(token);
+            if (key_it == physical_key_names().end())
+            {
+                std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
+                    << ": unknown key \"" << token << "\", ignoring" << std::endl;
+                continue;
+            }
+            SDLKey physical = key_it->second;
+
+            auto prev = claimed_by_file.find(physical);
+            if (prev != claimed_by_file.end() && prev->second.action != def->action)
+            {
+                std::cerr << KEYMAP_CONFIG_PATH << " line " << line_no
+                    << ": key \"" << token << "\" was bound to " << action_name_of(prev->second.action)
+                    << " on line " << prev->second.line_no
+                    << ", now bound to " << action_name << std::endl;
+            }
+
+            g_physical_to_action[physical] = def->action;
+            claimed_by_file[physical] = Binding{def->action, line_no};
         }
     }
 }
